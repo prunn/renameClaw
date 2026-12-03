@@ -1,6 +1,10 @@
 # RenameClaw
 
+![alt text](https://github.com/prunn/renameClaw/blob/main/RenameClawIcon.png "Logo")
+
 Rust backend (Tauri v2) with a plain HTML/CSS/JS front end in `ui/`. No bundler or npm needed.
+
+![alt text](https://github.com/prunn/renameClaw/blob/main/screenshot_1.png "Screenshot")
 
 ## Run
 ```sh
