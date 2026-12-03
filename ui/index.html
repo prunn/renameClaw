@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>RenameClaw</title>
+<style>
+:root{color-scheme:dark;--bg:#1c1c1e;--bar:#151517;--card:#242427;--line:#333338;--in:#3a3a40;--tx:#e8e8ea;--mut:#b4b4bc;--dim:#9a9aa2;--acc:#ff6a13;--onacc:#1a0d00;--raise:#2c2c30;--bd2:#4a4a52;--new:#ffb27a;--off:#55555c;--badc:#ff6b6b}
+:root[data-theme=light]{color-scheme:light;--bg:#f5f5f7;--bar:#e9e9ed;--card:#fff;--line:#d8d8de;--in:#c4c4cc;--tx:#1c1c1e;--mut:#55555d;--dim:#6e6e78;--acc:#d9480f;--onacc:#fff;--raise:#ececf0;--bd2:#c4c4cc;--new:#c2410c;--off:#b4b4bc;--badc:#c62828}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:20px;width:460px;max-height:calc(100vh - 32px);overflow:auto}
+#confirm{width:360px}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog form{display:flex;flex-direction:column;gap:16px}dialog p{margin:0;line-height:1.5}
+.btn.danger{background:#e5484d;border-color:#e5484d;color:#fff;font-weight:600}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font:14px system-ui,sans-serif}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+header,footer{display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--bar)}
+header{height:40px;border-bottom:1px solid var(--line);font-weight:600}
+footer{height:60px;border-top:1px solid var(--line);padding:0 20px;color:var(--dim);font-size:13px}
+header .r,.row{display:flex;align-items:center;gap:8px}header .r{color:var(--dim);font-size:13px;font-weight:400;gap:12px}
+main{flex:1;display:flex;gap:20px;padding:20px;min-height:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.opts{width:340px;display:flex;flex-direction:column;gap:16px}
+.col{flex:1;display:flex;flex-direction:column;gap:16px;min-width:0}
+h2{margin:0;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--mut)}
+label{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:12px}
+input,select{height:40px;background:var(--bg);color:var(--tx);border:1px solid var(--in);border-radius:8px;padding:0 12px;font:inherit}
+.mono{font-family:ui-monospace,monospace}
+select{appearance:none;-webkit-appearance:none;background-color:var(--bg);padding-right:36px;background-repeat:no-repeat;background-position:right 12px center;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8a94' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+option{background:var(--bg);color:var(--tx)}
+.end{margin-top:auto}.end>*{flex:1}.sp{justify-content:space-between}.grow{flex:1}.mut{color:var(--mut);font-size:12px}
+button{font:inherit;cursor:pointer;color:var(--tx);transition:background-color .2s ease,border-color .2s ease,color .2s ease,filter .2s ease,box-shadow .2s ease,opacity .2s ease}
+.chip,.thumb{transition:border-color .2s ease,box-shadow .2s ease}
+/* No focus square after a mouse click; keyboard focus (Tab) still shows it. */
+button:focus-visible{outline:none}
+body.kbd button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btn{height:42px;border-radius:8px;border:1px solid var(--bd2);background:transparent;font-weight:500}
+.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:600}
+.out{height:38px;padding:0 24px;border-color:var(--acc);color:var(--acc);font-weight:600}
+.ico{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--bd2);border-radius:8px;background:var(--raise)}
+.bare{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;background:none;color:var(--mut)}
+.bare:hover{color:var(--acc)}
+.chip{display:inline-flex;align-items:center;height:34px;background:var(--raise);border:1px solid var(--in);border-radius:17px;font-size:13px}
+.chip button{background:none;border:0;padding:0 8px 0 14px;height:100%}.chip button+button{padding:0 10px 0 4px;color:var(--mut)}
+.btn:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.pri:hover:not(:disabled){color:var(--onacc);filter:brightness(1.12)}
+.out:hover:not(:disabled){background:var(--acc);color:var(--onacc)}
+.btn.danger:hover:not(:disabled){color:#fff;filter:brightness(1.1)}
+.btn:disabled{opacity:.4;cursor:not-allowed;border-color:var(--bd2);color:var(--dim)}
+.ico:hover{border-color:var(--acc);color:var(--acc)}
+.chip:hover{border-color:var(--acc)}.chip button:hover{color:var(--acc)}
+.sw{width:44px;height:24px;border:0;border-radius:12px;background:#3fb950;position:relative;padding:0}
+.sw i{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.sw[aria-checked=false]{background:var(--off)}.sw[aria-checked=false] i{right:auto;left:3px}
+#prev{flex:1;display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto}
+#body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;font:15px/1.5 ui-monospace,monospace;color:var(--mut)}
+#body.list{display:grid;grid-template-columns:1fr 24px 1fr;align-content:start;align-items:center;row-gap:10px;text-align:left;font-size:13px}
+.new{color:var(--new);color:color-mix(in srgb,var(--acc) 55%,var(--tx))}
+.ned{display:flex;align-items:center;gap:8px}.ned input{height:52px;font-size:20px;border-radius:10px;padding:0 16px}
+#name{flex:1;border-color:var(--acc)}#ext{width:120px}.dot{color:var(--dim);font-size:20px}
+#words{flex:1;min-height:52px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--acc);border-radius:10px;padding:8px}
+#words span{padding:8px 14px;background:var(--raise);border:1px solid var(--in);border-radius:8px;cursor:grab;font-size:16px;touch-action:none;user-select:none}
+#words span button{background:none;border:0;padding:0 0 0 8px;color:var(--mut);font-size:15px;cursor:pointer}
+#words span button:hover{color:var(--acc)}
+#words span.drag{position:relative;z-index:2;opacity:.85;cursor:grabbing;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+#words span.drop{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+#toast{position:fixed;bottom:10px;left:20px;z-index:5;max-width:calc(100vw - 180px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--raise);border:1px solid var(--in);border-radius:8px;padding:10px 16px;display:none}
+#toast.err{border-color:#e5484d}
+.bad{color:var(--badc);background:rgba(229,72,77,.15);border-radius:4px;padding:2px 6px}
+#name.bad,#ext.bad{border-color:#e5484d;color:var(--tx);background:var(--bg);padding:0 16px}
+#toast.ok{border-color:#3fb950}
+.err{color:var(--badc)}
+.panel{display:flex;flex-direction:column;gap:6px;padding:14px 16px;background:var(--raise);border-radius:12px;font-size:14px;color:var(--tx)}
+.panel span{color:var(--mut)}
+#meta{display:grid;grid-template-columns:auto auto;gap:4px 14px;margin-top:6px;font:13px system-ui,sans-serif;text-align:left}
+#meta .k{color:var(--dim)}
+#meta span{max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fld{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:12px}
+.swatches{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:14px 12px;background:var(--raise);border-radius:12px}
+.sw2{width:24px;height:24px;padding:0;border:0;border-radius:50%;cursor:pointer}
+.sw2:hover{filter:brightness(1.12)}
+.sw2[aria-checked=true]{box-shadow:0 0 0 3px var(--raise),0 0 0 5px currentColor}
+.themes{gap:16px;padding:16px}
+.th{display:flex;flex-direction:column;align-items:center;gap:10px;padding:0;border:0;background:none;color:var(--tx);font-size:13px;cursor:pointer}
+.thumb{position:relative;display:block;width:112px;border-radius:10px;overflow:hidden;border:1px solid var(--bd2)}
+.th:hover .thumb{border-color:var(--acc)}
+.th[aria-checked=true] .thumb{box-shadow:0 0 0 3px var(--raise),0 0 0 5px var(--acc)}
+[hidden]{display:none!important}
+</style></head><body>
+<header>RenameClaw<div class="r"><span id="count">No files selected</span>
+<button class="bare" id="opts" aria-label="Options" title="Options"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></header>
+<main>
+<section class="card opts"><h2>Renaming options</h2>
+<label>Method<select id="method"><option value="find">Find &amp; Replace</option><option value="remove">Remove Characters</option><option value="case">Change Case</option><option value="prefix">Add Prefix</option><option value="suffix">Add Suffix</option><option value="regex">Regex</option></select></label>
+<label data-m="find">Find<input id="find" class="mono"></label>
+<label data-m="find">Replace with<input id="repl" class="mono"></label>
+<label data-m="remove">Characters to remove<input id="chars" class="mono"></label>
+<label data-m="case">Case<select id="mode"><option value="lower">lower case</option><option value="upper">UPPER CASE</option><option value="title">Title Case</option><option value="camel">camelCase</option></select></label>
+<label data-m="prefix">Prefix<input id="prefix" class="mono"></label>
+<label data-m="suffix">Suffix<input id="suffix" class="mono"></label>
+<label data-m="regex">Pattern<input id="pattern" class="mono"></label>
+<label>Title<input id="title" placeholder="Preset name (optional)"></label>
+<div class="row end"><button class="btn" id="addp">Save as preset</button><button class="btn pri" id="apply">Apply</button></div></section>
+<section class="col">
+<div class="row sp"><span class="mut">Presets</span><span class="row mut">Auto save <button class="sw" id="auto" role="switch" aria-checked="true" aria-label="Auto save"><i></i></button></span></div>
+<div class="row"><div id="presets" class="row grow"></div>
+<button class="ico" id="undo" aria-label="Undo last rename" title="Undo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+<button class="ico" id="wbtn" aria-label="Split name into words to reorder" title="Split into words, drag to reorder"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="9" width="6" height="6" rx="1.5"/><rect x="16" y="9" width="6" height="6" rx="1.5"/><path d="M10 6h4M12 4l2 2-2 2M14 18h-4M12 16l-2 2 2 2"/></svg></button>
+<button class="ico" id="paste" aria-label="Paste file name from clipboard" title="Paste"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg></button></div>
+<div class="card" id="prev"><h2>Preview</h2><div id="body"></div></div>
+<div class="ned"><input id="name" aria-label="File name"><div id="words" hidden></div><span class="dot">.</span><input id="ext" aria-label="Extension"></div>
+</section></main>
+<footer><span id="hint"></span><button class="btn out" id="save" title="Rename the files">Save</button></footer>
+<dialog id="confirm"><form method="dialog"><p id="cmsg"></p><div class="row end"><button class="btn" value="cancel">Cancel</button><button class="btn danger" value="ok" id="cok">Delete</button></div></form></dialog>
+<dialog id="settings"><form method="dialog"><h2>Settings</h2>
+<div class="fld">Theme<div id="themes" class="swatches themes" role="radiogroup" aria-label="Theme"></div></div>
+<div class="fld">Accent color<div id="accents" class="swatches" role="radiogroup" aria-label="Accent color"></div></div>
+<div class="fld" id="shrow" hidden><div class="row sp" style="font-size:14px;color:var(--tx)"><span id="shlabel"></span><button type="button" class="sw" id="shell" role="switch" aria-checked="false" aria-label="Context menu integration"><i></i></button></div><span id="shhint"></span></div>
+<div class="fld">About<div class="panel"><b id="abname">RenameClaw</b><span id="abver"></span><span id="abauth"></span></div></div>
+<div class="row end"><button class="btn" value="close">Close</button></div></form></dialog>
+<div id="toast" role="status"></div>
+<script>
+const {invoke}=window.__TAURI__.core,$=id=>document.getElementById(id);
+let theme=localStorage.getItem('theme')||'system';const mq=matchMedia('(prefers-color-scheme: light)');
+function applyTheme(){document.documentElement.dataset.theme=theme==='system'?(mq.matches?'light':'dark'):theme}
+mq.addEventListener('change',applyTheme);applyTheme();
+const ACCENTS=[['system','System'],['blue','Blue','#0073e5'],['teal','Teal','#308280'],['green','Green','#4b8501'],['yellow','Yellow','#c88800'],['orange','Orange','#e95420'],['red','Red','#da3450'],['pink','Pink','#b34cb3'],['purple','Purple','#7764d8'],['slate','Slate','#667885'],['brown','Warty Brown','#b39169']];
+let accent=localStorage.getItem('accent')||'system';
+const lum=h=>{const[r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
+function applyAccent(){const a=ACCENTS.find(x=>x[0]===accent),st=document.documentElement.style;
+ if(!a||!a[2]){st.removeProperty('--acc');st.removeProperty('--onacc')}   // "system" = the theme's default orange
+ else{st.setProperty('--acc',a[2]);st.setProperty('--onacc',lum(a[2])>.2?'#1a1a1a':'#fff')}}
+function renderAccents(){const box=$('accents');box.replaceChildren();
+ ACCENTS.forEach(([k,l,c])=>{const b=document.createElement('button');b.type='button';b.className='sw2';
+  b.setAttribute('role','radio');b.setAttribute('aria-checked',k===accent);b.setAttribute('aria-label',l);b.title=l;
+  b.style.color=c||'#8a8a94';b.style.background=c||'linear-gradient(90deg,#ff6a13 50%,#8a8a94 50%)';
+  b.onclick=()=>{accent=k;localStorage.setItem('accent',k);applyAccent();renderAccents()};box.append(b)})}
+// Theme picker: each option shows a small generic app layout in that theme.
+const PAL={light:{bg:'#f5f5f7',bar:'#e4e4ea',card:'#fff',line:'#d8d8de',b2:'#c4c4cc',chip:'#ececf0'},dark:{bg:'#1c1c1e',bar:'#151517',card:'#242427',line:'#333338',b2:'#4a4a52',chip:'#2c2c30'}};
+const mini=k=>{const c=PAL[k];return `<svg viewBox="0 0 120 80" style="display:block;width:100%" aria-hidden="true"><rect width="120" height="80" fill="${c.bg}"/><rect width="120" height="9" fill="${c.bar}"/><rect x="8" y="3.5" width="24" height="2" rx="1" fill="${c.b2}"/><rect x="6" y="14" width="36" height="60" rx="4" fill="${c.card}" stroke="${c.line}"/><rect x="11" y="20" width="18" height="2" rx="1" fill="${c.b2}"/><rect x="11" y="25" width="26" height="6" rx="2" fill="${c.bg}" stroke="${c.line}"/><rect x="11" y="35" width="26" height="6" rx="2" fill="${c.bg}" stroke="${c.line}"/><rect x="11" y="64" width="26" height="6" rx="2" style="fill:var(--acc)"/><rect x="48" y="14" width="18" height="7" rx="3.5" fill="${c.chip}" stroke="${c.line}"/><rect x="48" y="25" width="66" height="32" rx="4" fill="${c.card}" stroke="${c.line}"/><rect x="54" y="31" width="30" height="2.5" rx="1.2" fill="${c.b2}"/><rect x="54" y="38" width="46" height="2.5" rx="1.2" fill="${c.b2}"/><rect x="54" y="45" width="38" height="2.5" rx="1.2" fill="${c.b2}"/><rect x="48" y="62" width="66" height="12" rx="3" fill="${c.bg}" style="stroke:var(--acc)"/></svg>`};
+function renderThemes(){const box=$('themes');box.replaceChildren();
+ [['system','System'],['light','Light'],['dark','Dark']].forEach(([k,l])=>{const b=document.createElement('button');b.type='button';b.className='th';
+  b.setAttribute('role','radio');b.setAttribute('aria-checked',k===theme);
+  const art=k==='system'?mini('light')+`<span style="position:absolute;inset:0;clip-path:polygon(100% 0,100% 100%,0 100%)">${mini('dark')}</span>`:mini(k);
+  b.innerHTML=`<span class="thumb">${art}</span><span>${l}</span>`;
+  b.onclick=()=>{theme=k;localStorage.setItem('theme',k);applyTheme();renderThemes()};box.append(b)})}
+applyAccent();
+addEventListener('keydown',e=>{if(e.key==='Tab')document.body.classList.add('kbd')});addEventListener('pointerdown',()=>document.body.classList.remove('kbd'));
+const ask=(msg,ok)=>new Promise(res=>{const d=$('confirm');$('cmsg').textContent=msg;$('cok').textContent=ok;d.returnValue='';d.onclose=()=>res(d.returnValue==='ok');d.showModal()});
+let files=[],news=[],auto=localStorage.getItem('autosave')!=='off',wordMode=false,presets=[],explorer=false;
+const base=p=>p.split(/[\\/]/).pop();
+const splitExt=n=>{const i=n.lastIndexOf('.');return i>0?[n.slice(0,i),n.slice(i+1)]:[n,'']};
+const join=(n,e)=>e?n+'.'+e:n;
+function two(s){const m=s.length>>1;let b=-1,d=1e9;[...s].forEach((c,i)=>{if('_- .'.includes(c)&&i<s.length-1&&Math.abs(i-m)<d){d=Math.abs(i-m);b=i}});if(b<0)b=m-1;return[s.slice(0,b+1),s.slice(b+1)]}
+function toast(t,err,ok){const e=$('toast');e.textContent=e.title=t;e.className=err?'err':ok?'ok':'';e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',4000)}
+function icon(kind){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('width',72);s.setAttribute('height',72);s.setAttribute('viewBox','0 0 24 24');s.setAttribute('fill','none');s.style.stroke='var(--acc)';s.setAttribute('stroke-width',1.4);s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');s.innerHTML='<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>'+(kind==='audio'?'<path d="M10 17v-5l5-1v5"/><circle cx="8.5" cy="17" r="1.5"/><circle cx="13.5" cy="16" r="1.5"/>':kind==='video'?'<path d="M10 12.5v5l4.5-2.5z"/>':'<path d="M8 13h8M8 17h5"/>');return s}
+// Media files: music or video icon, plus read-only tags from the backend (audio: all tags, video: title only).
+const AUDIO=['mp3','flac','m4a','aac','ogg','oga','opus','wav','wma','aiff','aif','ape','wv'],VIDEO=['mp4','m4v','mkv','avi','mov','wmv','webm','flv','mpg','mpeg','ts','3gp','ogv'];
+const kindOf=p=>{const e=splitExt(base(p))[1].toLowerCase();return AUDIO.includes(e)?'audio':VIDEO.includes(e)?'video':''};
+const dur=s=>s>=3600?`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`:`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+const metaCache=new Map();let metaSeq=0;
+async function loadMeta(){
+ const seq=++metaSeq,path=files[0].path,kind=kindOf(path);if(!kind)return;
+ if(!metaCache.has(path)){try{metaCache.set(path,await invoke('read_meta',{path}))}catch{metaCache.set(path,null)}}
+ const m=metaCache.get(path),box=$('meta');if(seq!==metaSeq||files.length!==1||!box||!m)return;
+ const rows=kind==='audio'?[['Title',m.title],['Artist',m.artist],['Album',m.album],['Year',m.year],['Track',m.track],['Genre',m.genre],['Length',m.duration&&dur(m.duration)]]:[['Title',m.title]];
+ box.replaceChildren(...rows.filter(r=>r[1]).flatMap(([k,v])=>{const a=document.createElement('span'),b=document.createElement('span');a.className='k';a.textContent=k;b.textContent=v;b.title=v;return[a,b]}))}
+function load(paths){files=paths.map(path=>({path}));news=files.map(f=>base(f.path));wordMode=false;render()}
+function render(){
+ const n=files.length,one=n===1;document.querySelector('.ned').hidden=n!==1;
+ $('count').textContent=n?`${n} file${one?'':'s'} selected`:'No files selected';
+ const b=$('body');b.className=one||!n?'':'list';b.replaceChildren();
+ if(!n){b.append(icon(),'Drop files here')}
+ else if(one){b.append(icon(kindOf(files[0].path)));const d=document.createElement('div');d.replaceChildren(...[two(base(files[0].path))].flatMap(([a,c])=>[a,document.createElement('br'),c]));b.append(d);const mt=document.createElement('div');mt.id='meta';b.append(mt);loadMeta()}
+ else{const pr=problems();files.forEach((f,i)=>{for(const[t,c]of[[base(f.path),''],['→',''],[news[i],'new'+(pr[i]?' bad':'')]]){const d=document.createElement('div');d.textContent=t;d.className=c;if(pr[i]&&c)d.title=pr[i];if(c)d.dataset.i=i;b.append(d)}})}
+ const[nm,ex]=one?splitExt(news[0]):['',''];
+ $('name').value=nm;$('ext').value=ex;$('name').disabled=$('ext').disabled=!one;
+ $('name').hidden=wordMode;$('words').hidden=!wordMode;if(wordMode)renderWords();mark();checkExisting();
+}
+function setNew(i,v){news[i]=v;render()}
+const LABEL={find:'replace',remove:'remove',case:'case',prefix:'prefix',suffix:'suffix',regex:'regex'},
+ MAIN={find:'find',remove:'chars',case:'mode',prefix:'prefix',suffix:'suffix',regex:'pattern'},
+ FIELDS=['find','repl','chars','mode','prefix','suffix','pattern'];
+const cur=()=>({method:$('method').value,...Object.fromEntries(FIELDS.map(k=>[k,$(k).value]))});
+const camel=s=>s.split(/[\s_-]+|(?<=[a-z])(?=[A-Z])/).filter(Boolean).map((w,i)=>{w=w.toLowerCase();return i?w[0].toUpperCase()+w.slice(1):w}).join('');
+// Every method works on the name without its extension.
+function transform(name,p=cur()){
+ const[s,ext]=splitExt(name);let o=s;
+ try{switch(p.method){
+  case'find':if(p.find)o=s.split(p.find).join(p.repl||'');break;
+  case'remove':if(p.chars)o=[...s].filter(c=>!p.chars.includes(c)).join('');break;
+  case'case':o={lower:s.toLowerCase(),upper:s.toUpperCase(),title:s.toLowerCase().replace(/(^|[\s_-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()),camel:camel(s)}[p.mode]??s;break;
+  case'prefix':o=(p.prefix||'')+s;break;
+  case'suffix':o=s+(p.suffix||'');break;
+  case'regex':{const r=p.pattern??p.find;if(r)o=s.replace(new RegExp(r,'g'),p.pattern==null?p.repl||'':'')}break;
+ }}catch{toast('Invalid regex',true)}
+ return join(o,ext)}
+function showFields(){const m=$('method').value;document.querySelectorAll('[data-m]').forEach(l=>l.hidden=!l.dataset.m.split(' ').includes(m))}
+function remap(pairs){const m=new Map(pairs);files.forEach((f,i)=>{if(m.has(f.path)){f.path=m.get(f.path);news[i]=base(f.path)}});render()}
+let taken=new Set(),chkSeq=0;
+// Problems per file (null = fine). Targets that already exist on disk come from the backend (see checkExisting).
+const dirOf=p=>p.slice(0,Math.max(p.lastIndexOf('/'),p.lastIndexOf('\\'))+1);
+function problems(){
+ const seen=new Map();files.forEach((f,i)=>{const k=dirOf(f.path)+news[i];seen.set(k,(seen.get(k)||0)+1)});
+ return files.map((f,i)=>{const n=news[i];
+  if(n===base(f.path))return null;
+  if(!n||n==='.'||n==='..')return'Invalid file name';
+  if(/[<>:"|?*\/\\\x00-\x1f]/.test(n))return'Not allowed in file names: < > : " | ? * / \\';
+  if(/[ .]$/.test(n))return'A name cannot end with a space or a dot';
+  if(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(n.split('.')[0].trimEnd()))return'Reserved name on Windows';
+  if(new TextEncoder().encode(n).length>255)return'Name too long';
+  if(n!==base(f.path)&&seen.get(dirOf(f.path)+n)>1)return'Duplicate name';
+  if(n!==base(f.path)&&taken.has(dirOf(f.path)+n)&&(dirOf(f.path)+n).toLowerCase()!==f.path.toLowerCase())return'A file with this name already exists';
+  return null})}
+function mark(){const pr=problems();for(const id of['name','ext'])$(id).classList.toggle('bad',files.length===1&&!!pr[0]);$('name').title=files.length===1&&pr[0]||''}
+function markList(){const pr=problems();document.querySelectorAll('#body [data-i]').forEach(d=>{const x=pr[d.dataset.i];d.classList.toggle('bad',!!x);d.title=x||''})}
+// Asks the backend which target paths already exist, then updates the red marks in place.
+async function checkExisting(){
+ const seq=++chkSeq;
+ const list=files.map((f,i)=>news[i]!==base(f.path)?dirOf(f.path)+news[i]:null).filter(Boolean);
+ let res=[];try{if(list.length)res=await invoke('existing',{paths:list})}catch{}
+ if(seq!==chkSeq)return;
+ taken=new Set(list.filter((_,i)=>res[i]));markList();mark()}
+async function save(e){
+ const bad=problems().find(Boolean);if(bad)return toast(bad,true);
+ const renames=files.map((f,i)=>({from:f.path,to:news[i]})).filter(r=>base(r.from)!==r.to);
+ if(!renames.length){if(e)toast('Nothing to rename');return}
+ try{const done=await invoke('rename_files',{renames});remap(done);toast(`✓ Renamed ${done.length} file${done.length==1?'':'s'}`,false,true)}catch(e){toast(String(e),true)}
+}
+const maybeSave=()=>{if(auto)save()};
+$('apply').onclick=()=>{if(!files.length)return;news=files.map(f=>transform(base(f.path)));render();maybeSave()};
+$('save').onclick=save;
+$('undo').onclick=async()=>{try{remap(await invoke('undo'));toast('✓ Undone',false,true)}catch(e){toast(String(e),true)}};
+const edit=()=>{news[0]=join($('name').value,$('ext').value);mark();clearTimeout(edit.t);edit.t=setTimeout(checkExisting,250)};
+for(const id of['name','ext']){$(id).oninput=edit;$(id).onchange=maybeSave}
+$('paste').onclick=async()=>{if(files.length!==1)return;try{const t=(await invoke('read_clipboard')).replace(/[\r\n]+/g,' ').trim();if(t){setNew(0,join(t,splitExt(news[0])[1]));maybeSave()}}catch(e){toast('Clipboard: '+(String(e)||'unavailable'),true)}};
+$('auto').onclick=()=>{auto=!auto;localStorage.setItem('autosave',auto?'on':'off');$('auto').setAttribute('aria-checked',auto);hint();if(auto)save()};
+function hint(){$('hint').textContent=auto?'Auto save is on: files are renamed as you edit. Turn it off to rename with Save.':'Auto save is off. Press Save to rename the files.';$('save').disabled=auto}
+// Words mode: split the name into chips and drag them into a new order.
+$('wbtn').onclick=()=>{if(files.length!==1)return;wordMode=!wordMode;render()};
+function renderWords(){
+ const[nm,ex]=splitExt(news[0]),sep=nm.includes('_')?'_':nm.includes('-')?'-':' ';
+ const ws=nm.split(/[\s_-]+|(?<=[a-z])(?=[A-Z])/).filter(Boolean),box=$('words');box.replaceChildren();
+ // Pointer events (not HTML5 drag and drop), so it also works on Windows where file drop would block it.
+ ws.forEach((w,i)=>{const s=document.createElement('span');s.append(w);
+  if(ws.length>1){const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label','Remove '+w);
+   x.onclick=()=>{ws.splice(i,1);news[0]=join(ws.join(sep),ex);render();maybeSave()};s.append(x)}
+  s.onpointerdown=e=>{
+   if(e.button!==0||e.target.closest('button'))return;e.preventDefault();
+   const kids=[...box.children],rects=kids.map(c=>c.getBoundingClientRect()),bb=box.getBoundingClientRect(),cr=rects[i],x0=e.clientX,y0=e.clientY;let to=-1;
+   const reset=()=>{s.classList.remove('drag');s.style.transform='';kids.forEach(c=>c.classList.remove('drop'))};
+   s.setPointerCapture(e.pointerId);s.classList.add('drag');
+   s.onpointermove=m=>{
+    // keep the dragged chip inside the input box
+    const dx=Math.min(Math.max(m.clientX-x0,bb.left-cr.left),bb.right-cr.right),dy=Math.min(Math.max(m.clientY-y0,bb.top-cr.top),bb.bottom-cr.bottom);
+    s.style.transform=`translate(${dx}px,${dy}px)`;
+    const cx=cr.left+cr.width/2+dx,cy=cr.top+cr.height/2+dy;
+    to=rects.findIndex((r,j)=>j!==i&&cx>=r.left&&cx<=r.right&&cy>=r.top&&cy<=r.bottom);
+    kids.forEach((c,j)=>c.classList.toggle('drop',j===to))};
+   s.onpointercancel=reset;
+   s.onpointerup=()=>{if(to<0)return reset();const[x]=ws.splice(i,1);ws.splice(to,0,x);news[0]=join(ws.join(sep),ex);render();maybeSave()}};
+  box.append(s)})
+}
+// Presets (stored in the webview's localStorage).
+function renderPresets(){const box=$('presets');box.replaceChildren();presets.forEach((p,i)=>{
+ const c=document.createElement('span');c.className='chip';
+ const a=document.createElement('button');a.textContent=p.title;a.title='Rename with this preset';a.onclick=()=>{if(!files.length)return toast('Drop files first',true);news=files.map(f=>transform(base(f.path),p));render();maybeSave()};
+ const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Remove preset '+p.title);x.onclick=async()=>{if(await ask(`Delete preset “${p.title}”?`,'Delete')){presets.splice(i,1);savePresets()}};
+ c.append(a,x);box.append(c)})}
+// Presets and the file manager option live in the backend (settings.json) so the context menu can use them.
+async function persist(){try{await invoke('save_settings',{settings:{presets,explorer}});return null}catch(e){return String(e)}}
+async function savePresets(){renderPresets();const e=await persist();if(e)toast(e,true)}
+$('addp').onclick=()=>{const p=cur();if(!p[MAIN[p.method]])return toast('Fill in the option first',true);
+ p.title=$('title').value.trim()||`${LABEL[p.method]} ${p[MAIN[p.method]]}`;presets.push(p);$('title').value='';savePresets()};
+$('opts').onclick=()=>$('settings').showModal();
+$('method').onchange=showFields;showFields();$('auto').setAttribute('aria-checked',auto);renderThemes();renderAccents();hint();renderPresets();render();
+const SHELL=/Windows/.test(navigator.userAgent)?'Explorer':/Linux/.test(navigator.userAgent)?'Nautilus':'';
+const SHINT={Explorer:'Adds Rename and your presets to the Explorer right-click menu.',Nautilus:'Adds a RenameClaw folder to the Nautilus right-click Scripts menu.'};
+function renderShell(){$('shrow').hidden=!SHELL;$('shlabel').textContent=SHELL+' context menu';$('shell').setAttribute('aria-checked',explorer);$('shhint').textContent=SHINT[SHELL]||'';$('shhint').className=''}
+$('shell').onclick=async()=>{explorer=!explorer;renderShell();const e=await persist();if(e){explorer=!explorer;renderShell();$('shhint').textContent=e;$('shhint').className='err'}};
+invoke('load_settings').then(s=>{presets=s.presets||[];explorer=!!s.explorer;
+ const old=JSON.parse(localStorage.getItem('presets')||'[]');   // migrate presets saved by earlier versions
+ if(!presets.length&&old.length){presets=old.map(p=>({...p,pattern:(p.method==='regex'&&p.pattern==null?p.find:p.pattern)||''}));persist().then(e=>{if(!e)localStorage.removeItem('presets')})}
+ renderPresets();renderShell()}).catch(()=>{});
+invoke('about').then(a=>{$('abname').textContent=a.name;$('abver').textContent='Version '+a.version;$('abauth').textContent='Author: '+a.authors}).catch(()=>{});
+invoke('initial_files').then(p=>p.length&&load(p));
+const wv=window.__TAURI__.webview;
+if(wv)wv.getCurrentWebview().onDragDropEvent(e=>{if(e.payload.type==='drop')load(e.payload.paths)});
+</script></body></html>

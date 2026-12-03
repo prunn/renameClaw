@@ -1,0 +1,28 @@
+# RenameClaw
+
+Rust backend (Tauri v2) with a plain HTML/CSS/JS front end in `ui/`. No bundler or npm needed.
+
+## Run
+```sh
+cargo install tauri-cli --version "^2"
+cd renameclaw
+cargo tauri icon path/to/any-square.png   # generates src-tauri/icons (one-time)
+cargo tauri dev                           # drag files onto the window
+# or build once and run the binary directly:
+cargo run --manifest-path src-tauri/Cargo.toml
+```
+Linux needs the WebKitGTK dev packages (see the Tauri v2 prerequisites page).
+
+## Layout
+- `src-tauri/src/main.rs`: commands `initial_files`, `existing` (does a target already exist?), `rename_files` (validated, all-or-nothing) and `undo` (batch history in memory).
+- `ui/index.html`: the redesigned UI. Presets live in localStorage.
+
+## Windows
+Install Rust (MSVC toolchain) and the Visual Studio Build Tools "Desktop development with C++" workload. WebView2 ships with Windows 10/11. Then run the same commands as above. Name checks reject `< > : " | ? * / \\`, trailing dots or spaces, and reserved names such as `CON` or `NUL` on every platform.
+
+## Context menu integration
+Settings (gear) has a switch for the file manager menu. It writes `settings.json` (presets and the switch) to the config folder (`%APPDATA%\dev.renameclaw.app` on Windows, `~/.config/dev.renameclaw.app` on Linux) and then:
+- **Windows:** creates `HKCU\Software\Classes\*\shell\RenameClaw` with Rename and one entry per preset. Turning the switch off deletes the key.
+- **Linux (Nautilus):** creates executable scripts in `~/.local/share/nautilus/scripts/RenameClaw/`. They appear under right-click > Scripts. If Nautilus does not show them yet, run `nautilus -q` once.
+
+Entries run `renameclaw <files> -p=N -q`, which applies preset N headlessly and exits. Errors go to `renameclaw.log` in the config folder (and `notify-send` on Linux). The entries point at the current executable, so toggle the switch off and on again after moving or rebuilding the app.
