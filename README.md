@@ -2,7 +2,7 @@
 
 ![alt text](https://github.com/prunn/renameClaw/blob/main/src-tauri/icons/128x128@2x.png "Logo")
 
-A desktop app that focuses on single file mouse renaming with saved presets, with a dark/light UI and OS level theme base accent. 
+A desktop app that focuses on single file mouse renaming using saved presets, with a dark/light UI and OS level theme base accent. 
 
 ![alt text](https://github.com/prunn/renameClaw/blob/main/screenshot_1.png "Screenshot")
 
