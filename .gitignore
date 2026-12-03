@@ -1,4 +1,6 @@
 
 /src-tauri/gen
-/src-tauri/icons
+
 /src-tauri/target
+/src-tauri/icons/android
+/src-tauri/icons/ios
