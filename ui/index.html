@@ -272,6 +272,11 @@ async function savePresets(){renderPresets();const e=await persist();if(e)toast(
 $('addp').onclick=()=>{const p=cur();if(!p[MAIN[p.method]])return toast('Fill in the option first',true);
  p.title=$('title').value.trim()||`${LABEL[p.method]} ${p[MAIN[p.method]]}`;presets.push(p);$('title').value='';savePresets()};
 $('opts').onclick=()=>$('settings').showModal();
+// Clicking the dimmed area around the settings popup closes it (the Close button still works).
+{const dlg=$('settings');let downOut=false;
+ const outside=e=>{const r=dlg.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
+ dlg.addEventListener('pointerdown',e=>{downOut=outside(e)});
+ dlg.addEventListener('click',e=>{if(downOut&&outside(e))dlg.close()})}
 $('method').onchange=showFields;showFields();$('auto').setAttribute('aria-checked',auto);renderThemes();renderAccents();hint();renderPresets();render();
 const SHELL=/Windows/.test(navigator.userAgent)?'Explorer':/Linux/.test(navigator.userAgent)?'Nautilus':'';
 const SHINT={Explorer:'Adds Rename and your presets to the Explorer right-click menu.',Nautilus:'Adds a RenameClaw folder to the Nautilus right-click Scripts menu.'};
