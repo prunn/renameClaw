@@ -345,14 +345,15 @@ const SHINT={Explorer:'Adds Rename and your presets to the Explorer right-click 
 function renderShell(){$('shrow').hidden=!SHELL;$('shlabel').textContent=T('{0} context menu',SHELL);$('shell').setAttribute('aria-checked',explorer);$('shhint').textContent=T(SHINT[SHELL]||'');$('shhint').className=''}
 $('shell').onclick=async()=>{explorer=!explorer;renderShell();const e=await persist();if(e){explorer=!explorer;renderShell();$('shhint').textContent=terr(e);$('shhint').className='err';persist()}};
 // Atlas file manager (only offered when its data folder is found, or you enter it).
-async function checkAtlas(){try{atlasInfo=await invoke('atlas_info',{path:atlasPath})}catch{atlasInfo={found:false,path:''}}renderAtlas()}
-function renderAtlas(){
+async function checkAtlas(){if(SHELL==='Explorer'){renderAtlas();return}try{atlasInfo=await invoke('atlas_info',{path:atlasPath})}catch{atlasInfo={found:false,path:''}}renderAtlas()}
+function renderAtlas(){$('atrow').hidden=SHELL==='Explorer';   // not offered on Windows: Atlas already shows the Explorer registry entries
+ 
  $('atlas').setAttribute('aria-checked',atlas);$('atlas').disabled=!atlasInfo.found&&!atlas;
  $('atpath').hidden=atlasInfo.found&&!atlasPath;$('atpath').value=atlasPath;$('athint').className='';
  $('athint').textContent=T(atlasInfo.found?'Adds Rename and your presets to the Atlas context menu.':'Atlas data folder not found. Enter it below.')}
 $('atlas').onclick=async()=>{atlas=!atlas;renderAtlas();const e=await persist();if(e){atlas=!atlas;renderAtlas();$('athint').textContent=terr(e);$('athint').className='err';persist()}};
 $('atpath').onchange=async()=>{atlasPath=$('atpath').value.trim();await checkAtlas();const e=await persist();if(e){$('athint').textContent=terr(e);$('athint').className='err'}};
-invoke('load_settings').then(s=>{presets=s.presets||[];explorer=!!s.explorer;atlas=!!s.atlas;atlasPath=s.atlas_path||'';
+invoke('load_settings').then(s=>{presets=s.presets||[];explorer=!!s.explorer;atlas=!!s.atlas&&SHELL!=='Explorer';atlasPath=s.atlas_path||'';
  const old=JSON.parse(localStorage.getItem('presets')||'[]');   // migrate presets saved by earlier versions
  if(!presets.length&&old.length){presets=old.map(p=>({...p,pattern:(p.method==='regex'&&p.pattern==null?p.find:p.pattern)||''}));persist().then(e=>{if(!e)localStorage.removeItem('presets')})}
  renderPresets();renderShell();checkAtlas()}).catch(()=>{});

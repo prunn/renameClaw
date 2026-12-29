@@ -335,6 +335,13 @@ fn atlas_manifest(s: &Settings, exe: &Path) -> String {
 }
 
 fn integrate_atlas(s: &Settings, exe: &Path) -> io::Result<()> {
+    // On Windows Atlas already lists the Explorer (registry) entries, so no extension is wanted:
+    // treat the option as off, which also removes an extension written by an earlier version.
+    if cfg!(windows) && s.atlas {
+        let mut off = s.clone();
+        off.atlas = false;
+        return integrate_atlas(&off, exe);
+    }
     let Some(dir) = atlas_dir(s) else {
         return if s.atlas {
             Err(io::Error::new(io::ErrorKind::NotFound, "Atlas data folder not found. Enter it in the field below."))
