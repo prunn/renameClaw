@@ -35,3 +35,6 @@ Entries run `renameclaw <files> -p=N -q`, which applies preset N headlessly and 
 
 ## Atlas file manager
 The settings popup also has an "Atlas context menu" switch ([Atlas](https://github.com/neondeex/atlas-filemanager), extension format: docs/extensions.md). It writes a declarative `extension.toml` (one command to open the app plus one per preset, each running `renameclaw {input} -p=N -q`) to `<Atlas data folder>/extensions/renameclaw/`. The Atlas docs only say "user data directory", so the app looks in a few likely places (`%APPDATA%\Atlas`, `%LOCALAPPDATA%\Atlas` on Windows, `~/.local/share/atlas` and `~/.config/atlas` on Linux). If none exists, the switch stays off and a field lets you enter the folder yourself. Restart Atlas or reload its extensions afterwards.
+
+## Language
+Settings has a Language option at the top: System (default, follows the OS language), English or Français. It translates the whole interface and the context menu entries. Backend messages for failed renames are translated for the common cases. To add a language, extend the `FR` table in `ui/index.html` (English text is the key) and add the language to the selector.

@@ -112,6 +112,7 @@ body.kbd button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 <footer><span id="hint"></span><button class="btn out" id="save" title="Rename the files">Save</button></footer>
 <dialog id="confirm"><form method="dialog"><p id="cmsg"></p><div class="row end"><button class="btn" value="cancel">Cancel</button><button class="btn danger" value="ok" id="cok">Delete</button></div></form></dialog>
 <dialog id="settings"><form method="dialog"><h2>Settings</h2>
+<label>Language<select id="langSel"><option value="system">System</option><option value="en">English</option><option value="fr">Français</option></select></label>
 <div class="fld">Theme<div id="themes" class="swatches themes" role="radiogroup" aria-label="Theme"></div></div>
 <div class="fld">Accent color<div id="accents" class="swatches" role="radiogroup" aria-label="Accent color"></div></div>
 <div class="fld" id="shrow" hidden><div class="row sp" style="font-size:14px;color:var(--tx)"><span id="shlabel"></span><button type="button" class="sw" id="shell" role="switch" aria-checked="false" aria-label="Context menu integration"><i></i></button></div><span id="shhint"></span></div>
@@ -132,7 +133,7 @@ function applyAccent(){const a=ACCENTS.find(x=>x[0]===accent),st=document.docume
  else{st.setProperty('--acc',a[2]);st.setProperty('--onacc',lum(a[2])>.2?'#1a1a1a':'#fff')}}
 function renderAccents(){const box=$('accents');box.replaceChildren();
  ACCENTS.forEach(([k,l,c])=>{const b=document.createElement('button');b.type='button';b.className='sw2';
-  b.setAttribute('role','radio');b.setAttribute('aria-checked',k===accent);b.setAttribute('aria-label',l);b.title=l;
+  b.setAttribute('role','radio');b.setAttribute('aria-checked',k===accent);b.setAttribute('aria-label',T(l));b.title=T(l);
   b.style.color=c||'#8a8a94';b.style.background=c||'linear-gradient(90deg,#ff6a13 50%,#8a8a94 50%)';
   b.onclick=()=>{accent=k;localStorage.setItem('accent',k);applyAccent();renderAccents()};box.append(b)})}
 // Theme picker: each option shows a small generic app layout in that theme.
@@ -142,10 +143,67 @@ function renderThemes(){const box=$('themes');box.replaceChildren();
  [['system','System'],['light','Light'],['dark','Dark']].forEach(([k,l])=>{const b=document.createElement('button');b.type='button';b.className='th';
   b.setAttribute('role','radio');b.setAttribute('aria-checked',k===theme);
   const art=k==='system'?mini('light')+`<span style="position:absolute;inset:0;clip-path:polygon(100% 0,100% 100%,0 100%)">${mini('dark')}</span>`:mini(k);
-  b.innerHTML=`<span class="thumb">${art}</span><span>${l}</span>`;
+  b.innerHTML=`<span class="thumb">${art}</span><span>${T(l)}</span>`;
   b.onclick=()=>{theme=k;localStorage.setItem('theme',k);applyTheme();renderThemes()};box.append(b)})}
 applyAccent();
 addEventListener('keydown',e=>{if(e.key==='Tab')document.body.classList.add('kbd')});addEventListener('pointerdown',()=>document.body.classList.remove('kbd'));
+// ---- Language: English / French. English strings are the keys; T() translates, applyLang() handles the static HTML.
+const FR={
+'Renaming options':'Options de renommage','Method':'Méthode','Find & Replace':'Rechercher et remplacer','Remove Characters':'Supprimer des caractères','Change Case':'Changer la casse','Add Prefix':'Ajouter un préfixe','Add Suffix':'Ajouter un suffixe',
+'Title':'Titre','Preset name (optional)':'Nom du préréglage (facultatif)','Find':'Rechercher','Replace with':'Remplacer par','Characters to remove':'Caractères à supprimer','Case':'Casse',
+'lower case':'minuscules','UPPER CASE':'MAJUSCULES','Title Case':'Première Lettre En Majuscule','Prefix':'Préfixe','Suffix':'Suffixe','Pattern':'Motif',
+'Save as preset':'Enregistrer comme préréglage','Apply':'Appliquer','Presets':'Préréglages','Auto save':'Enregistrement auto',
+'Undo':'Annuler','Undo last rename':'Annuler le dernier renommage','Split into words, drag to reorder':'Séparer en mots, glisser pour réordonner','Split name into words to reorder':'Séparer le nom en mots pour les réordonner',
+'Paste':'Coller','Paste file name from clipboard':'Coller le nom de fichier depuis le presse-papiers','Preview':'Aperçu','File name':'Nom du fichier','Extension':'Extension',
+'Save':'Enregistrer','Rename the files':'Renommer les fichiers','Cancel':'Annuler','Delete':'Supprimer',
+'Settings':'Paramètres','Language':'Langue','System':'Système','Theme':'Thème','Light':'Clair','Dark':'Sombre','Accent color':'Couleur d’accent',
+'Blue':'Bleu','Teal':'Sarcelle','Green':'Vert','Yellow':'Jaune','Red':'Rouge','Pink':'Rose','Purple':'Violet','Slate':'Ardoise','Warty Brown':'Brun Warty',
+'Context menu integration':'Intégration au menu contextuel','Atlas context menu':'Menu contextuel Atlas','Atlas file manager integration':'Intégration au gestionnaire de fichiers Atlas','Atlas data folder (optional)':'Dossier de données d’Atlas (facultatif)',
+'About':'À propos','Close':'Fermer',
+'No files selected':'Aucun fichier sélectionné','1 file selected':'1 fichier sélectionné','{0} files selected':'{0} fichiers sélectionnés','Drop files here':'Déposez des fichiers ici',
+'✓ Renamed 1 file':'✓ 1 fichier renommé','✓ Renamed {0} files':'✓ {0} fichiers renommés','Nothing to rename':'Rien à renommer','✓ Undone':'✓ Annulé',
+'Fill in the option first':'Renseignez d’abord l’option','Drop files first':'Déposez d’abord des fichiers','Invalid regex':'Expression régulière invalide','Clipboard: {0}':'Presse-papiers : {0}','unavailable':'indisponible',
+'Invalid file name':'Nom de fichier invalide','Not allowed in file names: < > : " | ? * / \\':'Caractères interdits dans un nom de fichier : < > : " | ? * / \\','A name cannot end with a space or a dot':'Un nom ne peut pas finir par une espace ou un point',
+'Reserved name on Windows':'Nom réservé sous Windows','Name too long':'Nom trop long','Duplicate name':'Nom en double','A file with this name already exists':'Un fichier portant ce nom existe déjà',
+'Delete preset “{0}”?':'Supprimer le préréglage « {0} » ?','Remove preset {0}':'Supprimer le préréglage {0}','Remove {0}':'Supprimer {0}','Rename with this preset':'Renommer avec ce préréglage',
+'Artist':'Artiste','Year':'Année','Track':'Piste','Length':'Durée',
+'Auto save is on: files are renamed as you edit. Turn it off to rename with Save.':'L’enregistrement auto est activé : les fichiers sont renommés au fil de vos modifications. Désactivez-le pour renommer avec Enregistrer.',
+'Auto save is off. Press Save to rename the files.':'L’enregistrement auto est désactivé. Appuyez sur Enregistrer pour renommer les fichiers.',
+'{0} context menu':'Menu contextuel {0}','Adds Rename and your presets to the Explorer right-click menu.':'Ajoute Renommer et vos préréglages au menu contextuel de l’Explorateur.',
+'Adds a RenameClaw folder to the Nautilus right-click Scripts menu.':'Ajoute un dossier RenameClaw au menu Scripts du clic droit de Nautilus.',
+'Adds Rename and your presets to the Atlas context menu.':'Ajoute Renommer et vos préréglages au menu contextuel d’Atlas.','Atlas data folder not found. Enter it below.':'Dossier de données d’Atlas introuvable. Saisissez-le ci-dessous.',
+'Version {0}':'Version {0}','Author: {0}':'Auteur : {0}'};
+const ERR_FR=[
+ [/^Invalid file name: "(.*)"$/s,'Nom de fichier invalide : « $1 »'],
+ [/^"(.*)" contains a character that is not allowed$/s,'« $1 » contient un caractère interdit'],
+ [/^"(.*)" cannot end with a space or a dot$/s,'« $1 » ne peut pas finir par une espace ou un point'],
+ [/^"(.*)" is a reserved name on Windows$/s,'« $1 » est un nom réservé sous Windows'],
+ [/^"(.*)" already exists$/s,'« $1 » existe déjà'],
+ [/^Nothing to undo$/,'Rien à annuler'],
+ [/^Atlas data folder not found\. Enter it in the field below\.$/,'Dossier de données d’Atlas introuvable. Saisissez-le dans le champ ci-dessous.'],
+ [/^script "(.*)" was not created$/s,'le script « $1 » n’a pas été créé']];
+let langPref=localStorage.getItem('lang')||'system',aboutInfo=null;
+const curLang=()=>langPref==='system'?(/^fr/i.test(navigator.language||'')?'fr':'en'):langPref;
+const T=(s,...a)=>a.reduce((r,v,i)=>r.split('{'+i+'}').join(v),(curLang()==='fr'&&FR[s])||s);
+const terr=e=>{const s=String(e);if(curLang()!=='fr')return s;for(const[r,v]of ERR_FR)if(r.test(s))return s.replace(r,v);return s};
+const EXCL='#body,#presets,#words,#meta,#toast,#hint,#count,#accents,#themes,#shlabel,#shhint,#athint,#abname,#abver,#abauth,#cmsg,#cok,script,style';
+function applyLang(){
+ const fr=curLang()==='fr',tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ for(let n=tw.nextNode();n;n=tw.nextNode()){
+  if(n.parentElement.closest(EXCL))continue;
+  if(n.__o===undefined)n.__o=n.nodeValue.trim();
+  if(!n.__o)continue;
+  const v=fr&&FR[n.__o]||n.__o,cur=n.nodeValue.trim();
+  if(cur!==v)n.nodeValue=n.nodeValue.replace(cur,()=>v)}
+ document.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el=>{
+  if(el.closest(EXCL))return;
+  for(const a of['placeholder','aria-label','title']){
+   if(!el.hasAttribute(a)||(a==='title'&&el.id==='name'))continue;
+   const k='o_'+a.replace('-','_');
+   if(el.dataset[k]===undefined)el.dataset[k]=el.getAttribute(a);
+   const o=el.dataset[k];el.setAttribute(a,fr&&FR[o]||o)}})}
+function renderAbout(){if(!aboutInfo)return;$('abname').textContent=aboutInfo.name;$('abver').textContent=T('Version {0}',aboutInfo.version);$('abauth').textContent=T('Author: {0}',aboutInfo.authors)}
+function setLang(){document.documentElement.lang=curLang();applyLang();render();renderPresets();renderThemes();renderAccents();renderShell();renderAtlas();hint();renderAbout()}
 const ask=(msg,ok)=>new Promise(res=>{const d=$('confirm');$('cmsg').textContent=msg;$('cok').textContent=ok;d.returnValue='';d.onclose=()=>res(d.returnValue==='ok');d.showModal()});
 let files=[],news=[],auto=localStorage.getItem('autosave')!=='off',wordMode=false,presets=[],explorer=false,atlas=false,atlasPath='',atlasInfo={found:false,path:''};
 const base=p=>p.split(/[\\/]/).pop();
@@ -165,15 +223,15 @@ async function loadMeta(){
  if(!metaCache.has(path)){try{metaCache.set(path,await invoke('read_meta',{path}))}catch{metaCache.set(path,null)}}
  const m=metaCache.get(path),box=$('meta');if(seq!==metaSeq||files.length!==1||!box||!m)return;
  const rows=kind==='audio'?[['Title',m.title],['Artist',m.artist],['Album',m.album],['Year',m.year],['Track',m.track],['Genre',m.genre],['Length',m.duration&&dur(m.duration)]]:[['Title',m.title]];
- box.replaceChildren(...rows.filter(r=>r[1]).flatMap(([k,v])=>{const a=document.createElement('span'),b=document.createElement('span');a.className='k';a.textContent=k;b.textContent=v;b.title=v;return[a,b]}))}
+ box.replaceChildren(...rows.filter(r=>r[1]).flatMap(([k,v])=>{const a=document.createElement('span'),b=document.createElement('span');a.className='k';a.textContent=T(k);b.textContent=v;b.title=v;return[a,b]}))}
 function load(paths){files=paths.map(path=>({path}));news=files.map(f=>base(f.path));wordMode=false;render()}
 function render(){
  const n=files.length,one=n===1;document.querySelector('.ned').hidden=n!==1;
- $('count').textContent=n?`${n} file${one?'':'s'} selected`:'No files selected';
+ $('count').textContent=n?(one?T('1 file selected'):T('{0} files selected',n)):T('No files selected');
  const b=$('body');b.className=one||!n?'':'list';b.replaceChildren();
- if(!n){b.append(icon(),'Drop files here')}
+ if(!n){b.append(icon(),T('Drop files here'))}
  else if(one){b.append(icon(kindOf(files[0].path)));b.append(fname(base(files[0].path)));const mt=document.createElement('div');mt.id='meta';b.append(mt);loadMeta()}
- else{const pr=problems();files.forEach((f,i)=>{for(const[t,c]of[[base(f.path),''],['→',''],[news[i],'new'+(pr[i]?' bad':'')]]){const d=document.createElement('div');d.textContent=t;d.className=c;if(pr[i]&&c)d.title=pr[i];if(c)d.dataset.i=i;b.append(d)}})}
+ else{const pr=problems();files.forEach((f,i)=>{for(const[t,c]of[[base(f.path),''],['→',''],[news[i],'new'+(pr[i]?' bad':'')]]){const d=document.createElement('div');d.textContent=t;d.className=c;if(pr[i]&&c)d.title=T(pr[i]);if(c)d.dataset.i=i;b.append(d)}})}
  const[nm,ex]=one?splitExt(news[0]):['',''];
  $('name').value=nm;$('ext').value=ex;$('name').disabled=$('ext').disabled=!one;
  $('name').hidden=wordMode;$('words').hidden=!wordMode;if(wordMode)renderWords();mark();checkExisting();
@@ -194,7 +252,7 @@ function transform(name,p=cur()){
   case'prefix':o=(p.prefix||'')+s;break;
   case'suffix':o=s+(p.suffix||'');break;
   case'regex':{const r=p.pattern??p.find;if(r)o=s.replace(new RegExp(r,'g'),p.pattern==null?p.repl||'':'')}break;
- }}catch{toast('Invalid regex',true)}
+ }}catch{toast(T('Invalid regex'),true)}
  return join(o,ext)}
 function showFields(){const m=$('method').value;document.querySelectorAll('[data-m]').forEach(l=>l.hidden=!l.dataset.m.split(' ').includes(m))}
 function remap(pairs){const m=new Map(pairs);files.forEach((f,i)=>{if(m.has(f.path)){f.path=m.get(f.path);news[i]=base(f.path)}});render()}
@@ -213,8 +271,8 @@ function problems(){
   if(n!==base(f.path)&&seen.get(dirOf(f.path)+n)>1)return'Duplicate name';
   if(n!==base(f.path)&&taken.has(dirOf(f.path)+n)&&(dirOf(f.path)+n).toLowerCase()!==f.path.toLowerCase())return'A file with this name already exists';
   return null})}
-function mark(){const pr=problems();for(const id of['name','ext'])$(id).classList.toggle('bad',files.length===1&&!!pr[0]);$('name').title=files.length===1&&pr[0]||''}
-function markList(){const pr=problems();document.querySelectorAll('#body [data-i]').forEach(d=>{const x=pr[d.dataset.i];d.classList.toggle('bad',!!x);d.title=x||''})}
+function mark(){const pr=problems();for(const id of['name','ext'])$(id).classList.toggle('bad',files.length===1&&!!pr[0]);$('name').title=files.length===1&&pr[0]?T(pr[0]):''}
+function markList(){const pr=problems();document.querySelectorAll('#body [data-i]').forEach(d=>{const x=pr[d.dataset.i];d.classList.toggle('bad',!!x);d.title=x?T(x):''})}
 // Asks the backend which target paths already exist, then updates the red marks in place.
 async function checkExisting(){
  const seq=++chkSeq;
@@ -223,20 +281,20 @@ async function checkExisting(){
  if(seq!==chkSeq)return;
  taken=new Set(list.filter((_,i)=>res[i]));markList();mark()}
 async function save(e){
- const bad=problems().find(Boolean);if(bad)return toast(bad,true);
+ const bad=problems().find(Boolean);if(bad)return toast(T(bad),true);
  const renames=files.map((f,i)=>({from:f.path,to:news[i]})).filter(r=>base(r.from)!==r.to);
- if(!renames.length){if(e)toast('Nothing to rename');return}
- try{const done=await invoke('rename_files',{renames});remap(done);toast(`✓ Renamed ${done.length} file${done.length==1?'':'s'}`,false,true)}catch(e){toast(String(e),true)}
+ if(!renames.length){if(e)toast(T('Nothing to rename'));return}
+ try{const done=await invoke('rename_files',{renames});remap(done);toast(done.length==1?T('✓ Renamed 1 file'):T('✓ Renamed {0} files',done.length),false,true)}catch(e){toast(terr(e),true)}
 }
 const maybeSave=()=>{if(auto)save()};
 $('apply').onclick=()=>{if(!files.length)return;news=files.map(f=>transform(base(f.path)));render();maybeSave()};
 $('save').onclick=save;
-$('undo').onclick=async()=>{try{remap(await invoke('undo'));toast('✓ Undone',false,true)}catch(e){toast(String(e),true)}};
+$('undo').onclick=async()=>{try{remap(await invoke('undo'));toast(T('✓ Undone'),false,true)}catch(e){toast(terr(e),true)}};
 const edit=()=>{news[0]=join($('name').value,$('ext').value);mark();clearTimeout(edit.t);edit.t=setTimeout(checkExisting,250)};
 for(const id of['name','ext']){$(id).oninput=edit;$(id).onchange=maybeSave}
-$('paste').onclick=async()=>{if(files.length!==1)return;try{const t=(await invoke('read_clipboard')).replace(/[\r\n]+/g,' ').trim();if(t){setNew(0,join(t,splitExt(news[0])[1]));maybeSave()}}catch(e){toast('Clipboard: '+(String(e)||'unavailable'),true)}};
+$('paste').onclick=async()=>{if(files.length!==1)return;try{const t=(await invoke('read_clipboard')).replace(/[\r\n]+/g,' ').trim();if(t){setNew(0,join(t,splitExt(news[0])[1]));maybeSave()}}catch(e){toast(T('Clipboard: {0}',String(e)||T('unavailable')),true)}};
 $('auto').onclick=()=>{auto=!auto;localStorage.setItem('autosave',auto?'on':'off');$('auto').setAttribute('aria-checked',auto);hint();if(auto)save()};
-function hint(){$('hint').textContent=auto?'Auto save is on: files are renamed as you edit. Turn it off to rename with Save.':'Auto save is off. Press Save to rename the files.';$('save').disabled=auto}
+function hint(){$('hint').textContent=T(auto?'Auto save is on: files are renamed as you edit. Turn it off to rename with Save.':'Auto save is off. Press Save to rename the files.');$('save').disabled=auto}
 // Words mode: split the name into chips and drag them into a new order.
 $('wbtn').onclick=()=>{if(files.length!==1)return;wordMode=!wordMode;render()};
 function renderWords(){
@@ -244,7 +302,7 @@ function renderWords(){
  const ws=(spaced?nm.split(/\s+/):nm.split(/[\s_-]+|(?<=[a-z])(?=[A-Z])/)).filter(Boolean),box=$('words');box.replaceChildren();
  // Pointer events (not HTML5 drag and drop), so it also works on Windows where file drop would block it.
  ws.forEach((w,i)=>{const s=document.createElement('span');s.append(w);
-  if(ws.length>1){const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label','Remove '+w);
+  if(ws.length>1){const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label',T('Remove {0}',w));
    x.onclick=()=>{ws.splice(i,1);news[0]=join(ws.join(sep),ex);render();maybeSave()};s.append(x)}
   s.onpointerdown=e=>{
    if(e.button!==0||e.target.closest('button'))return;e.preventDefault();
@@ -265,38 +323,40 @@ function renderWords(){
 // Presets (stored in the webview's localStorage).
 function renderPresets(){const box=$('presets');box.replaceChildren();presets.forEach((p,i)=>{
  const c=document.createElement('span');c.className='chip';
- const a=document.createElement('button');a.textContent=p.title;a.title='Rename with this preset';a.onclick=()=>{if(!files.length)return toast('Drop files first',true);news=files.map(f=>transform(base(f.path),p));render();maybeSave()};
- const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Remove preset '+p.title);x.onclick=async()=>{if(await ask(`Delete preset “${p.title}”?`,'Delete')){presets.splice(i,1);savePresets()}};
+ const a=document.createElement('button');a.textContent=p.title;a.title=T('Rename with this preset');a.onclick=()=>{if(!files.length)return toast(T('Drop files first'),true);news=files.map(f=>transform(base(f.path),p));render();maybeSave()};
+ const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label',T('Remove preset {0}',p.title));x.onclick=async()=>{if(await ask(T('Delete preset “{0}”?',p.title),T('Delete'))){presets.splice(i,1);savePresets()}};
  c.append(a,x);box.append(c)})}
 // Presets and the file manager option live in the backend (settings.json) so the context menu can use them.
-async function persist(){try{await invoke('save_settings',{settings:{presets,explorer,atlas,atlas_path:atlasPath}});return null}catch(e){return String(e)}}
-async function savePresets(){renderPresets();const e=await persist();if(e)toast(e,true)}
-$('addp').onclick=()=>{const p=cur();if(!p[MAIN[p.method]])return toast('Fill in the option first',true);
+async function persist(){try{await invoke('save_settings',{settings:{presets,explorer,atlas,atlas_path:atlasPath,lang:curLang()}});return null}catch(e){return String(e)}}
+async function savePresets(){renderPresets();const e=await persist();if(e)toast(terr(e),true)}
+$('addp').onclick=()=>{const p=cur();if(!p[MAIN[p.method]])return toast(T('Fill in the option first'),true);
  p.title=$('title').value.trim()||`${LABEL[p.method]} ${p[MAIN[p.method]]}`;presets.push(p);$('title').value='';savePresets()};
 $('opts').onclick=()=>$('settings').showModal();
+$('langSel').value=langPref;
+$('langSel').onchange=async()=>{langPref=$('langSel').value;localStorage.setItem('lang',langPref);setLang();const e=await persist();if(e)toast(terr(e),true)};
 // Clicking the dimmed area around the settings popup closes it (the Close button still works).
 {const dlg=$('settings');let downOut=false;
  const outside=e=>{const r=dlg.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
  dlg.addEventListener('pointerdown',e=>{downOut=outside(e)});
  dlg.addEventListener('click',e=>{if(downOut&&outside(e))dlg.close()})}
-$('method').onchange=showFields;showFields();$('auto').setAttribute('aria-checked',auto);renderThemes();renderAccents();hint();renderPresets();render();
+$('method').onchange=showFields;showFields();$('auto').setAttribute('aria-checked',auto);document.documentElement.lang=curLang();applyLang();renderThemes();renderAccents();hint();renderPresets();render();
 const SHELL=/Windows/.test(navigator.userAgent)?'Explorer':/Linux/.test(navigator.userAgent)?'Nautilus':'';
 const SHINT={Explorer:'Adds Rename and your presets to the Explorer right-click menu.',Nautilus:'Adds a RenameClaw folder to the Nautilus right-click Scripts menu.'};
-function renderShell(){$('shrow').hidden=!SHELL;$('shlabel').textContent=SHELL+' context menu';$('shell').setAttribute('aria-checked',explorer);$('shhint').textContent=SHINT[SHELL]||'';$('shhint').className=''}
-$('shell').onclick=async()=>{explorer=!explorer;renderShell();const e=await persist();if(e){explorer=!explorer;renderShell();$('shhint').textContent=e;$('shhint').className='err';persist()}};
+function renderShell(){$('shrow').hidden=!SHELL;$('shlabel').textContent=T('{0} context menu',SHELL);$('shell').setAttribute('aria-checked',explorer);$('shhint').textContent=T(SHINT[SHELL]||'');$('shhint').className=''}
+$('shell').onclick=async()=>{explorer=!explorer;renderShell();const e=await persist();if(e){explorer=!explorer;renderShell();$('shhint').textContent=terr(e);$('shhint').className='err';persist()}};
 // Atlas file manager (only offered when its data folder is found, or you enter it).
 async function checkAtlas(){try{atlasInfo=await invoke('atlas_info',{path:atlasPath})}catch{atlasInfo={found:false,path:''}}renderAtlas()}
 function renderAtlas(){
  $('atlas').setAttribute('aria-checked',atlas);$('atlas').disabled=!atlasInfo.found&&!atlas;
  $('atpath').hidden=atlasInfo.found&&!atlasPath;$('atpath').value=atlasPath;$('athint').className='';
- $('athint').textContent=atlasInfo.found?'Adds Rename and your presets to the Atlas context menu.':'Atlas data folder not found. Enter it below.'}
-$('atlas').onclick=async()=>{atlas=!atlas;renderAtlas();const e=await persist();if(e){atlas=!atlas;renderAtlas();$('athint').textContent=e;$('athint').className='err';persist()}};
-$('atpath').onchange=async()=>{atlasPath=$('atpath').value.trim();await checkAtlas();const e=await persist();if(e){$('athint').textContent=e;$('athint').className='err'}};
+ $('athint').textContent=T(atlasInfo.found?'Adds Rename and your presets to the Atlas context menu.':'Atlas data folder not found. Enter it below.')}
+$('atlas').onclick=async()=>{atlas=!atlas;renderAtlas();const e=await persist();if(e){atlas=!atlas;renderAtlas();$('athint').textContent=terr(e);$('athint').className='err';persist()}};
+$('atpath').onchange=async()=>{atlasPath=$('atpath').value.trim();await checkAtlas();const e=await persist();if(e){$('athint').textContent=terr(e);$('athint').className='err'}};
 invoke('load_settings').then(s=>{presets=s.presets||[];explorer=!!s.explorer;atlas=!!s.atlas;atlasPath=s.atlas_path||'';
  const old=JSON.parse(localStorage.getItem('presets')||'[]');   // migrate presets saved by earlier versions
  if(!presets.length&&old.length){presets=old.map(p=>({...p,pattern:(p.method==='regex'&&p.pattern==null?p.find:p.pattern)||''}));persist().then(e=>{if(!e)localStorage.removeItem('presets')})}
  renderPresets();renderShell();checkAtlas()}).catch(()=>{});
-invoke('about').then(a=>{$('abname').textContent=a.name;$('abver').textContent='Version '+a.version;$('abauth').textContent='Author: '+a.authors}).catch(()=>{});
+invoke('about').then(a=>{aboutInfo=a;renderAbout()}).catch(()=>{});
 invoke('initial_files').then(p=>p.length&&load(p));
 const wv=window.__TAURI__.webview;
 if(wv)wv.getCurrentWebview().onDragDropEvent(e=>{if(e.payload.type==='drop')load(e.payload.paths)});

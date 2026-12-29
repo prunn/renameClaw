@@ -45,6 +45,7 @@ struct Settings {
     explorer: bool, // file manager integration (Explorer on Windows, Nautilus on Linux)
     atlas: bool,    // Atlas file manager extension
     atlas_path: String, // optional override of Atlas's data folder
+    lang: String,   // "fr" or "en": language of the menu entries
 }
 
 // -------------------------------------------------------------- clipboard
@@ -142,6 +143,11 @@ fn save_settings(settings: Settings) -> Result<(), String> {
     integrate_all(&settings)
 }
 
+/// Picks the French or English text for menu entries.
+fn tr(s: &Settings, en: &'static str, fr: &'static str) -> &'static str {
+    if s.lang == "fr" { fr } else { en }
+}
+
 fn label(p: &Preset, i: usize) -> String {
     if p.title.trim().is_empty() { format!("Preset {}", i + 1) } else { p.title.clone() }
 }
@@ -164,14 +170,14 @@ fn integrate_os(s: &Settings, exe: &Path) -> io::Result<()> {
     let (menu, _) = shell.create_subkey("RenameClaw")?;
     menu.set_value("Icon", &exe)?;
     if s.presets.is_empty() {
-        menu.set_value("", &"Rename with RenameClaw")?;
+        menu.set_value("", &tr(s, "Rename with RenameClaw", "Renommer avec RenameClaw"))?;
         menu.create_subkey("command")?.0.set_value("", &open)?;
     } else {
         menu.set_value("MUIVerb", &"RenameClaw")?;
         menu.set_value("SubCommands", &"")?;
         let (sub, _) = menu.create_subkey("shell")?;
         let (item, _) = sub.create_subkey("open")?;
-        item.set_value("MUIVerb", &"Rename")?;
+        item.set_value("MUIVerb", &tr(s, "Rename", "Renommer"))?;
         item.set_value("Icon", &exe)?;
         item.create_subkey("command")?.0.set_value("", &open)?;
         for (i, p) in s.presets.iter().enumerate() {
@@ -214,7 +220,7 @@ fn integrate_os(s: &Settings, exe: &Path) -> io::Result<()> {
     fs::create_dir_all(&dir)?;
     let mut written: HashSet<String> = HashSet::new();
     let quoted = format!("'{}'", exe.display().to_string().replace('\'', "'\\''"));
-    let mut entries: Vec<(String, String)> = vec![("Open RenameClaw".into(), String::new())];
+    let mut entries: Vec<(String, String)> = vec![(tr(s, "Open RenameClaw", "Ouvrir RenameClaw").to_string(), String::new())];
     for (i, p) in s.presets.iter().enumerate() {
         entries.push((label(p, i), format!(" -p={i} -q")));
     }
@@ -321,7 +327,7 @@ fn atlas_manifest(s: &Settings, exe: &Path) -> String {
             q(&format!("\"{exe_s}\" {{input}}{args}"))
         ));
     };
-    command("open", "Rename with RenameClaw", "");
+    command("open", tr(s, "Rename with RenameClaw", "Renommer avec RenameClaw"), "");
     for (i, p) in s.presets.iter().enumerate() {
         command(&format!("preset-{i}"), &label(p, i), &format!(" -p={i} -q"));
     }
