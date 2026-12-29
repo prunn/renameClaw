@@ -32,3 +32,6 @@ Settings (gear) has a switch for the file manager menu. It writes `settings.json
 - **Linux (Nautilus):** creates executable scripts in `~/.local/share/nautilus/scripts/RenameClaw/`. They appear under right-click > Scripts. If Nautilus does not show them yet, run `nautilus -q` once.
 
 Entries run `renameclaw <files> -p=N -q`, which applies preset N headlessly and exits. Errors go to `renameclaw.log` in the config folder (and `notify-send` on Linux). The entries point at the current executable, so toggle the switch off and on again after moving or rebuilding the app.
+
+## Atlas file manager
+The settings popup also has an "Atlas context menu" switch ([Atlas](https://github.com/neondeex/atlas-filemanager), extension format: docs/extensions.md). It writes a declarative `extension.toml` (one command to open the app plus one per preset, each running `renameclaw {input} -p=N -q`) to `<Atlas data folder>/extensions/renameclaw/`. The Atlas docs only say "user data directory", so the app looks in a few likely places (`%APPDATA%\Atlas`, `%LOCALAPPDATA%\Atlas` on Windows, `~/.local/share/atlas` and `~/.config/atlas` on Linux). If none exists, the switch stays off and a field lets you enter the folder yourself. Restart Atlas or reload its extensions afterwards.

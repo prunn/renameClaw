@@ -43,6 +43,8 @@ struct Preset {
 struct Settings {
     presets: Vec<Preset>,
     explorer: bool, // file manager integration (Explorer on Windows, Nautilus on Linux)
+    atlas: bool,    // Atlas file manager extension
+    atlas_path: String, // optional override of Atlas's data folder
 }
 
 // -------------------------------------------------------------- clipboard
@@ -137,8 +139,7 @@ fn save_settings(settings: Settings) -> Result<(), String> {
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let json = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
     fs::write(dir.join("settings.json"), json).map_err(|e| e.to_string())?;
-    let exe = env::current_exe().map_err(|e| e.to_string())?;
-    integrate_os(&settings, &exe).map_err(|e| e.to_string())
+    integrate_all(&settings)
 }
 
 fn label(p: &Preset, i: usize) -> String {
@@ -255,6 +256,103 @@ fn integrate_os(s: &Settings, exe: &Path) -> io::Result<()> {
 #[cfg(not(any(windows, target_os = "linux")))]
 fn integrate_os(_s: &Settings, _exe: &Path) -> io::Result<()> {
     Ok(())
+}
+
+// ------------------------------------------------------ Atlas file manager
+
+/// Atlas keeps extensions in its user data directory under extensions/<id>/extension.toml
+/// (https://github.com/neondeex/atlas-filemanager/blob/main/docs/extensions.md). The docs do not
+/// name the folder, so these candidates are best guesses; `atlas_path` in settings overrides them.
+fn atlas_dir(s: &Settings) -> Option<PathBuf> {
+    let custom = s.atlas_path.trim();
+    if !custom.is_empty() {
+        let p = PathBuf::from(custom);
+        return p.is_dir().then_some(p);
+    }
+    let home = env::var_os("HOME").map(PathBuf::from);
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if cfg!(windows) {
+        for var in ["APPDATA", "LOCALAPPDATA"] {
+            if let Some(b) = env::var_os(var) {
+                candidates.push(PathBuf::from(b).join("Atlas"));
+            }
+        }
+    } else {
+        let data = env::var_os("XDG_DATA_HOME").map(PathBuf::from).or_else(|| home.clone().map(|h| h.join(".local/share")));
+        let conf = env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).or_else(|| home.clone().map(|h| h.join(".config")));
+        for base in [data, conf].into_iter().flatten() {
+            candidates.push(base.join("atlas"));
+            candidates.push(base.join("Atlas"));
+        }
+    }
+    candidates.into_iter().find(|p| p.is_dir())
+}
+
+#[derive(Serialize)]
+struct AtlasInfo {
+    found: bool,
+    path: String, // where the extension is written
+}
+
+#[tauri::command]
+fn atlas_info(path: String) -> AtlasInfo {
+    let s = Settings { atlas_path: path, ..Default::default() };
+    match atlas_dir(&s) {
+        Some(p) => AtlasInfo { found: true, path: p.join("extensions").join("renameclaw").display().to_string() },
+        None => AtlasInfo { found: false, path: String::new() },
+    }
+}
+
+/// Declarative extension: one command for opening the app plus one per preset.
+fn atlas_manifest(s: &Settings, exe: &Path) -> String {
+    let q = |v: &str| format!("\"{}\"", v.replace('\\', "\\\\").replace('"', "\\\"").replace(['\n', '\r'], " "));
+    let exe_s = exe.display().to_string();
+    let mut out = format!(
+        "id = \"renameclaw\"\nname = \"RenameClaw\"\nversion = {}\nauthor = {}\ndescription = \"Rename files with RenameClaw and your presets\"\nkind = \"declarative\"\n",
+        q(env!("CARGO_PKG_VERSION")),
+        q(&env!("CARGO_PKG_AUTHORS").replace(':', ", "))
+    );
+    let mut command = |id: &str, title: &str, args: &str| {
+        out.push_str(&format!(
+            "\n[[commands]]\nid = {}\ntitle = {}\nrequires = [{}]\nper_file = true\naccepts = {{ any = true }}\nrun = {}\n",
+            q(id),
+            q(title),
+            q(&exe_s),
+            q(&format!("\"{exe_s}\" {{input}}{args}"))
+        ));
+    };
+    command("open", "Rename with RenameClaw", "");
+    for (i, p) in s.presets.iter().enumerate() {
+        command(&format!("preset-{i}"), &label(p, i), &format!(" -p={i} -q"));
+    }
+    out
+}
+
+fn integrate_atlas(s: &Settings, exe: &Path) -> io::Result<()> {
+    let Some(dir) = atlas_dir(s) else {
+        return if s.atlas {
+            Err(io::Error::new(io::ErrorKind::NotFound, "Atlas data folder not found. Enter it in the field below."))
+        } else {
+            Ok(())
+        };
+    };
+    let ext_dir = dir.join("extensions").join("renameclaw");
+    if !s.atlas {
+        if ext_dir.exists() {
+            fs::remove_dir_all(&ext_dir)?; // only our own extension folder
+        }
+        return Ok(());
+    }
+    fs::create_dir_all(&ext_dir)?;
+    fs::write(ext_dir.join("extension.toml"), atlas_manifest(s, exe))
+}
+
+/// Updates every file manager integration that is switched on (or off).
+fn integrate_all(s: &Settings) -> Result<(), String> {
+    let exe = env::current_exe().map_err(|e| e.to_string())?;
+    let a = integrate_os(s, &exe).map_err(|e| e.to_string());
+    let b = integrate_atlas(s, &exe).map_err(|e| e.to_string());
+    a.and(b)
 }
 
 // -------------------------------------------------------- rename methods
@@ -491,10 +589,8 @@ fn main() {
     }
     // Self-heal: recreate the menu entries on every start (for example after the exe moved).
     let settings = read_settings();
-    if settings.explorer {
-        if let Ok(exe) = env::current_exe() {
-            let _ = integrate_os(&settings, &exe);
-        }
+    if settings.explorer || settings.atlas {
+        let _ = integrate_all(&settings);
     }
     tauri::Builder::default()
         .manage(History::default())
@@ -507,7 +603,8 @@ fn main() {
             save_settings,
             about,
             read_clipboard,
-            read_meta
+            read_meta,
+            atlas_info
         ])
         .run(tauri::generate_context!())
         .expect("error while running RenameClaw");

@@ -67,6 +67,7 @@ body.kbd button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 #name.bad,#ext.bad{border-color:#e5484d;color:var(--tx);background:var(--bg);padding:0 16px}
 #toast.ok{border-color:#3fb950}
 .err{color:var(--badc)}
+.sw:disabled{opacity:.4;cursor:not-allowed}
 .panel{display:flex;flex-direction:column;gap:6px;padding:14px 16px;background:var(--raise);border-radius:12px;font-size:14px;color:var(--tx)}
 .panel span{color:var(--mut)}
 #body .fn{max-width:100%;padding:0 12px;overflow-wrap:anywhere}
@@ -114,6 +115,7 @@ body.kbd button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 <div class="fld">Theme<div id="themes" class="swatches themes" role="radiogroup" aria-label="Theme"></div></div>
 <div class="fld">Accent color<div id="accents" class="swatches" role="radiogroup" aria-label="Accent color"></div></div>
 <div class="fld" id="shrow" hidden><div class="row sp" style="font-size:14px;color:var(--tx)"><span id="shlabel"></span><button type="button" class="sw" id="shell" role="switch" aria-checked="false" aria-label="Context menu integration"><i></i></button></div><span id="shhint"></span></div>
+<div class="fld" id="atrow"><div class="row sp" style="font-size:14px;color:var(--tx)"><span>Atlas context menu</span><button type="button" class="sw" id="atlas" role="switch" aria-checked="false" aria-label="Atlas file manager integration"><i></i></button></div><span id="athint"></span><input id="atpath" placeholder="Atlas data folder (optional)" hidden></div>
 <div class="fld">About<div class="panel"><b id="abname">RenameClaw</b><span id="abver"></span><span id="abauth"></span></div></div>
 <div class="row end"><button class="btn" value="close">Close</button></div></form></dialog>
 <div id="toast" role="status"></div>
@@ -145,7 +147,7 @@ function renderThemes(){const box=$('themes');box.replaceChildren();
 applyAccent();
 addEventListener('keydown',e=>{if(e.key==='Tab')document.body.classList.add('kbd')});addEventListener('pointerdown',()=>document.body.classList.remove('kbd'));
 const ask=(msg,ok)=>new Promise(res=>{const d=$('confirm');$('cmsg').textContent=msg;$('cok').textContent=ok;d.returnValue='';d.onclose=()=>res(d.returnValue==='ok');d.showModal()});
-let files=[],news=[],auto=localStorage.getItem('autosave')!=='off',wordMode=false,presets=[],explorer=false;
+let files=[],news=[],auto=localStorage.getItem('autosave')!=='off',wordMode=false,presets=[],explorer=false,atlas=false,atlasPath='',atlasInfo={found:false,path:''};
 const base=p=>p.split(/[\\/]/).pop();
 const splitExt=n=>{const i=n.lastIndexOf('.');return i>0?[n.slice(0,i),n.slice(i+1)]:[n,'']};
 const join=(n,e)=>e?n+'.'+e:n;
@@ -267,7 +269,7 @@ function renderPresets(){const box=$('presets');box.replaceChildren();presets.fo
  const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Remove preset '+p.title);x.onclick=async()=>{if(await ask(`Delete preset “${p.title}”?`,'Delete')){presets.splice(i,1);savePresets()}};
  c.append(a,x);box.append(c)})}
 // Presets and the file manager option live in the backend (settings.json) so the context menu can use them.
-async function persist(){try{await invoke('save_settings',{settings:{presets,explorer}});return null}catch(e){return String(e)}}
+async function persist(){try{await invoke('save_settings',{settings:{presets,explorer,atlas,atlas_path:atlasPath}});return null}catch(e){return String(e)}}
 async function savePresets(){renderPresets();const e=await persist();if(e)toast(e,true)}
 $('addp').onclick=()=>{const p=cur();if(!p[MAIN[p.method]])return toast('Fill in the option first',true);
  p.title=$('title').value.trim()||`${LABEL[p.method]} ${p[MAIN[p.method]]}`;presets.push(p);$('title').value='';savePresets()};
@@ -281,11 +283,19 @@ $('method').onchange=showFields;showFields();$('auto').setAttribute('aria-checke
 const SHELL=/Windows/.test(navigator.userAgent)?'Explorer':/Linux/.test(navigator.userAgent)?'Nautilus':'';
 const SHINT={Explorer:'Adds Rename and your presets to the Explorer right-click menu.',Nautilus:'Adds a RenameClaw folder to the Nautilus right-click Scripts menu.'};
 function renderShell(){$('shrow').hidden=!SHELL;$('shlabel').textContent=SHELL+' context menu';$('shell').setAttribute('aria-checked',explorer);$('shhint').textContent=SHINT[SHELL]||'';$('shhint').className=''}
-$('shell').onclick=async()=>{explorer=!explorer;renderShell();const e=await persist();if(e){explorer=!explorer;renderShell();$('shhint').textContent=e;$('shhint').className='err'}};
-invoke('load_settings').then(s=>{presets=s.presets||[];explorer=!!s.explorer;
+$('shell').onclick=async()=>{explorer=!explorer;renderShell();const e=await persist();if(e){explorer=!explorer;renderShell();$('shhint').textContent=e;$('shhint').className='err';persist()}};
+// Atlas file manager (only offered when its data folder is found, or you enter it).
+async function checkAtlas(){try{atlasInfo=await invoke('atlas_info',{path:atlasPath})}catch{atlasInfo={found:false,path:''}}renderAtlas()}
+function renderAtlas(){
+ $('atlas').setAttribute('aria-checked',atlas);$('atlas').disabled=!atlasInfo.found&&!atlas;
+ $('atpath').hidden=atlasInfo.found&&!atlasPath;$('atpath').value=atlasPath;$('athint').className='';
+ $('athint').textContent=atlasInfo.found?'Adds Rename and your presets to the Atlas context menu.':'Atlas data folder not found. Enter it below.'}
+$('atlas').onclick=async()=>{atlas=!atlas;renderAtlas();const e=await persist();if(e){atlas=!atlas;renderAtlas();$('athint').textContent=e;$('athint').className='err';persist()}};
+$('atpath').onchange=async()=>{atlasPath=$('atpath').value.trim();await checkAtlas();const e=await persist();if(e){$('athint').textContent=e;$('athint').className='err'}};
+invoke('load_settings').then(s=>{presets=s.presets||[];explorer=!!s.explorer;atlas=!!s.atlas;atlasPath=s.atlas_path||'';
  const old=JSON.parse(localStorage.getItem('presets')||'[]');   // migrate presets saved by earlier versions
  if(!presets.length&&old.length){presets=old.map(p=>({...p,pattern:(p.method==='regex'&&p.pattern==null?p.find:p.pattern)||''}));persist().then(e=>{if(!e)localStorage.removeItem('presets')})}
- renderPresets();renderShell()}).catch(()=>{});
+ renderPresets();renderShell();checkAtlas()}).catch(()=>{});
 invoke('about').then(a=>{$('abname').textContent=a.name;$('abver').textContent='Version '+a.version;$('abauth').textContent='Author: '+a.authors}).catch(()=>{});
 invoke('initial_files').then(p=>p.length&&load(p));
 const wv=window.__TAURI__.webview;
